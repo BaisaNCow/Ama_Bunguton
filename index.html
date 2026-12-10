@@ -1,11 +1,1544 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hud="crimson">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>IMAGE PROFILE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           CYBERDYNE SYSTEMS // T-800 HUD DESIGN TOKENS
+           ========================================================================== */
+        :root {
+            --bg-void: #050507;
+            --bg-panel: rgba(14, 10, 12, 0.88);
+            --bg-panel-solid: #0e0a0c;
+            --bg-subpanel: rgba(28, 14, 18, 0.65);
+            --hud-primary: #ff1e27;
+            --hud-secondary: #ff5258;
+            --hud-dim: rgba(255, 30, 39, 0.22);
+            --hud-glow: rgba(255, 30, 39, 0.45);
+            --hud-border: rgba(255, 30, 39, 0.45);
+            --text-main: #f8ecec;
+            --text-muted: #b88b8d;
+            --scanline-color: rgba(255, 30, 39, 0.045);
+            --grid-line: rgba(255, 30, 39, 0.07);
+            --font-display: 'Orbitron', sans-serif;
+            --font-mono: 'Share Tech Mono', monospace;
+            --transition-hud: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        [data-hud="nightvision"] {
+            --bg-void: #030805;
+            --bg-panel: rgba(8, 18, 12, 0.88);
+            --bg-panel-solid: #08120c;
+            --bg-subpanel: rgba(12, 32, 20, 0.65);
+            --hud-primary: #00ff66;
+            --hud-secondary: #66ff99;
+            --hud-dim: rgba(0, 255, 102, 0.18);
+            --hud-glow: rgba(0, 255, 102, 0.4);
+            --hud-border: rgba(0, 255, 102, 0.42);
+            --text-main: #e8fff0;
+            --text-muted: #7eb894;
+            --scanline-color: rgba(0, 255, 102, 0.04);
+            --grid-line: rgba(0, 255, 102, 0.07);
+        }
+
+        /* ==========================================================================
+           BASE RESET & TACTICAL OVERLAYS
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: var(--font-mono);
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+            background-image:
+                linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+            background-size: 44px 44px;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+
+        /* CRT Scanlines & Vignette Overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 2px,
+                var(--scanline-color) 3px,
+                var(--scanline-color) 4px
+            );
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9997;
+            background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        button {
+            font-family: var(--font-mono);
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: inherit;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ==========================================================================
+           HUD CORNER BRACKETS UTILITY
+           ========================================================================== */
+        .hud-frame {
+            position: relative;
+            background: var(--bg-panel);
+            border: 1px solid var(--hud-border);
+            box-shadow: 0 0 24px rgba(0, 0, 0, 0.8), inset 0 0 20px var(--hud-dim);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .hud-frame::before,
+        .hud-frame::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-color: var(--hud-primary);
+            border-style: solid;
+            pointer-events: none;
+            box-shadow: 0 0 8px var(--hud-glow);
+        }
+
+        .hud-frame::before {
+            top: -1px;
+            left: -1px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .hud-frame::after {
+            bottom: -1px;
+            right: -1px;
+            border-width: 0 2px 2px 0;
+        }
+
+        /* ==========================================================================
+           TOP TELEMETRY BAR & NAVIGATION
+           ========================================================================== */
+        .telemetry-strip {
+            background: var(--bg-panel-solid);
+            border-bottom: 1px solid var(--hud-border);
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            color: var(--hud-secondary);
+            padding: 0.35rem 0;
+            text-transform: uppercase;
+        }
+
+        .telemetry-strip-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .blink-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--hud-primary);
+            box-shadow: 0 0 8px var(--hud-primary);
+            margin-right: 6px;
+            animation: hudBlink 1.1s infinite steps(2, start);
+        }
+
+        @keyframes hudBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(5, 5, 7, 0.92);
+            border-bottom: 1px solid var(--hud-border);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 4.25rem;
+        }
+
+        .brand {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: 0.12em;
+            color: var(--hud-primary);
+            text-shadow: 0 0 10px var(--hud-glow);
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            text-transform: uppercase;
+        }
+
+        .brand-tag {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 0.15rem 0.45rem;
+            border: 1px solid var(--hud-primary);
+            background: var(--hud-dim);
+            color: var(--text-main);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-size: 0.88rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            padding: 0.4rem 0.65rem;
+            border: 1px solid transparent;
+            transition: var(--transition-hud);
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--hud-primary);
+            border-color: var(--hud-border);
+            background: var(--hud-dim);
+            text-shadow: 0 0 8px var(--hud-glow);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .hud-btn-toggle {
+            padding: 0.45rem 0.85rem;
+            border: 1px solid var(--hud-primary);
+            background: var(--hud-dim);
+            color: var(--hud-primary);
+            font-size: 0.78rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: var(--transition-hud);
+            box-shadow: 0 0 10px var(--hud-dim);
+        }
+
+        .hud-btn-toggle:hover {
+            background: var(--hud-primary);
+            color: #050507;
+            font-weight: 700;
+            box-shadow: 0 0 16px var(--hud-glow);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 2.4rem;
+            height: 2.4rem;
+            border: 1px solid var(--hud-border);
+            color: var(--hud-primary);
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==========================================================================
+           HERO // TARGET ACQUISITION & IDENTITY DOSSIER
+           ========================================================================== */
+        .hero {
+            padding: 3.25rem 0 2.5rem;
+        }
+
+        .hero-card {
+            padding: 2.5rem;
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        .scanner-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--hud-primary), transparent);
+            box-shadow: 0 0 12px var(--hud-primary);
+            animation: verticalScan 4.5s linear infinite;
+            pointer-events: none;
+            opacity: 0.75;
+        }
+
+        @keyframes verticalScan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Target Reticle Container for User's Exact <A> and <img> */
+        .target-reticle-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .reticle-frame {
+            position: relative;
+            width: 210px;
+            height: 210px;
+            padding: 12px;
+            border: 1px dashed var(--hud-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .reticle-ring {
+            position: absolute;
+            inset: 4px;
+            border: 2px solid transparent;
+            border-top-color: var(--hud-primary);
+            border-bottom-color: var(--hud-primary);
+            border-radius: 50%;
+            animation: spinSlow 10s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Preserving User's Exact <A> and <img> tags */
+        .target-reticle-box A {
+            position: relative;
+            display: block;
+            width: 176px;
+            height: 176px;
+            overflow: hidden;
+            border: 2px solid var(--hud-primary);
+            box-shadow: 0 0 20px var(--hud-glow);
+            transition: var(--transition-hud);
+            z-index: 2;
+        }
+
+        .target-reticle-box A:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 30px var(--hud-primary);
+        }
+
+        .target-reticle-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: contrast(1.12) saturate(0.95);
+        }
+
+        .target-overlay-tag {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(5, 5, 7, 0.85);
+            color: var(--hud-primary);
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+            text-align: center;
+            padding: 3px 0;
+            border-top: 1px solid var(--hud-border);
+        }
+
+        .reticle-readout {
+            font-size: 0.74rem;
+            letter-spacing: 0.1em;
+            color: var(--hud-secondary);
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        /* Identity Readout Panel */
+        .identity-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .hud-classification {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.3rem 0.75rem;
+            border: 1px solid var(--hud-primary);
+            background: var(--hud-dim);
+            color: var(--hud-primary);
+            font-size: 0.76rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        /* Preserving User's Exact <H1> and <p> tags */
+        .identity-panel H1 {
+            font-family: var(--font-display);
+            font-size: clamp(1.9rem, 4vw, 2.9rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            text-shadow: 0 0 14px var(--hud-glow);
+            line-height: 1.15;
+            margin-bottom: 0.45rem;
+        }
+
+        .identity-panel > p {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--hud-primary);
+            margin-bottom: 1.1rem;
+        }
+
+        .hud-summary {
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            max-width: 64ch;
+            margin-bottom: 1.5rem;
+            border-left: 2px solid var(--hud-primary);
+            padding-left: 1rem;
+        }
+
+        .telemetry-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.85rem;
+            width: 100%;
+            margin-bottom: 1.65rem;
+        }
+
+        .metric-box {
+            background: var(--bg-subpanel);
+            border: 1px solid var(--hud-border);
+            padding: 0.65rem 0.85rem;
+        }
+
+        .metric-label {
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-val {
+            font-family: var(--font-display);
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--hud-primary);
+            margin-top: 2px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+        }
+
+        .btn-hud {
+            padding: 0.72rem 1.35rem;
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            transition: var(--transition-hud);
+        }
+
+        .btn-hud-primary {
+            background: var(--hud-primary);
+            color: #050507;
+            border: 1px solid var(--hud-primary);
+            box-shadow: 0 0 15px var(--hud-glow);
+        }
+
+        .btn-hud-primary:hover {
+            background: transparent;
+            color: var(--hud-primary);
+            box-shadow: 0 0 22px var(--hud-glow);
+        }
+
+        .btn-hud-secondary {
+            background: var(--hud-dim);
+            color: var(--text-main);
+            border: 1px solid var(--hud-border);
+        }
+
+        .btn-hud-secondary:hover {
+            border-color: var(--hud-primary);
+            color: var(--hud-primary);
+        }
+
+        /* ==========================================================================
+           SECTION HEADERS
+           ========================================================================== */
+        .section {
+            padding: 3.25rem 0;
+        }
+
+        .section-header {
+            margin-bottom: 2.25rem;
+            border-bottom: 1px solid var(--hud-border);
+            padding-bottom: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1rem;
+        }
+
+        .section-code {
+            font-size: 0.76rem;
+            letter-spacing: 0.16em;
+            color: var(--hud-primary);
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.4rem, 3vw, 1.9rem);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-main);
+        }
+
+        .section-status {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+        }
+
+        /* ==========================================================================
+           ABOUT // SYSTEM DIRECTIVES
+           ========================================================================== */
+        .directive-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 1.75rem;
+        }
+
+        .directive-main {
+            padding: 2rem;
+        }
+
+        .directive-main h3 {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            letter-spacing: 0.1em;
+            color: var(--hud-primary);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        .directive-main p {
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .directive-main p:last-child {
+            margin-bottom: 0;
+        }
+
+        .subroutines-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .subroutine-card {
+            padding: 1.2rem;
+            background: var(--bg-subpanel);
+            border: 1px solid var(--hud-border);
+            border-left: 3px solid var(--hud-primary);
+            transition: var(--transition-hud);
+        }
+
+        .subroutine-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 0 15px var(--hud-dim);
+        }
+
+        .subroutine-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--hud-secondary);
+            letter-spacing: 0.12em;
+            margin-bottom: 0.35rem;
+        }
+
+        .subroutine-card h4 {
+            font-family: var(--font-display);
+            font-size: 0.92rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 0.3rem;
+        }
+
+        .subroutine-card p {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+        }
+
+        /* ==========================================================================
+           SKILLS // TACTICAL CAPABILITIES MATRIX
+           ========================================================================== */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-bottom: 2rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border: 1px solid var(--hud-border);
+            background: var(--bg-panel);
+            color: var(--text-muted);
+            transition: var(--transition-hud);
+        }
+
+        .filter-btn:hover {
+            border-color: var(--hud-primary);
+            color: var(--hud-primary);
+        }
+
+        .filter-btn.active {
+            background: var(--hud-primary);
+            color: #050507;
+            border-color: var(--hud-primary);
+            font-weight: 700;
+            box-shadow: 0 0 14px var(--hud-glow);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 1.35rem;
+        }
+
+        .skill-module {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: var(--transition-hud);
+        }
+
+        .skill-module:hover {
+            transform: translateY(-3px);
+            border-color: var(--hud-primary);
+            box-shadow: 0 0 20px var(--hud-dim);
+        }
+
+        .skill-module.hidden {
+            display: none;
+        }
+
+        .skill-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .skill-code {
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            padding: 0.2rem 0.55rem;
+            border: 1px solid var(--hud-border);
+            background: var(--hud-dim);
+            color: var(--hud-primary);
+            text-transform: uppercase;
+        }
+
+        .skill-efficiency {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--hud-primary);
+        }
+
+        .skill-module h3 {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 0.45rem;
+        }
+
+        .skill-module p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 1.15rem;
+        }
+
+        .hud-bar-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--hud-border);
+            padding: 1px;
+        }
+
+        .hud-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--hud-primary) 0px,
+                var(--hud-primary) 8px,
+                transparent 8px,
+                transparent 11px
+            );
+            box-shadow: 0 0 10px var(--hud-glow);
+            transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ==========================================================================
+           CAREER GOALS // PRIMARY MISSION OBJECTIVES
+           ========================================================================== */
+        .mission-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .mission-tab-btn {
+            padding: 0.7rem 1.35rem;
+            font-size: 0.84rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border: 1px solid var(--hud-border);
+            background: var(--bg-panel);
+            color: var(--text-muted);
+            transition: var(--transition-hud);
+        }
+
+        .mission-tab-btn:hover {
+            border-color: var(--hud-primary);
+            color: var(--hud-primary);
+        }
+
+        .mission-tab-btn.active {
+            background: var(--hud-primary);
+            color: #050507;
+            border-color: var(--hud-primary);
+            font-weight: 700;
+            box-shadow: 0 0 15px var(--hud-glow);
+        }
+
+        .mission-panel {
+            display: none;
+            animation: hudLockIn 0.35s ease forwards;
+        }
+
+        .mission-panel.active {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1.4rem;
+        }
+
+        @keyframes hudLockIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .mission-card {
+            padding: 1.65rem;
+        }
+
+        .mission-phase {
+            display: inline-block;
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--hud-primary);
+            border: 1px solid var(--hud-border);
+            background: var(--hud-dim);
+            padding: 0.2rem 0.65rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .mission-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.02rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .mission-card p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .mission-checklist {
+            list-style: none;
+            border-top: 1px dashed var(--hud-border);
+            padding-top: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .mission-checklist li {
+            font-size: 0.84rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .mission-checklist li::before {
+            content: "[+]";
+            color: var(--hud-primary);
+            font-weight: 700;
+        }
+
+        /* ==========================================================================
+           FOOTER // SYSTEM TERMINATION & UPLINK
+           ========================================================================== */
+        .footer {
+            margin-top: 2.5rem;
+            border-top: 1px solid var(--hud-border);
+            background: var(--bg-panel-solid);
+            padding: 2.5rem 0 2rem;
+        }
+
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .footer-id h3 {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--hud-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .footer-id p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .footer-bottom {
+            margin-top: 1.75rem;
+            padding-top: 1.25rem;
+            border-top: 1px dashed var(--hud-border);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+        }
+
+        /* ==========================================================================
+           SCROLL REVEAL UTILITY
+           ========================================================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.55s ease, transform 0.55s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* ==========================================================================
+           RESPONSIVE BREAKPOINTS
+           ========================================================================== */
+        @media (max-width: 840px) {
+            .hero-card {
+                grid-template-columns: 1fr;
+                text-align: center;
+                padding: 2rem 1.35rem;
+                gap: 1.75rem;
+            }
+
+            .identity-panel {
+                align-items: center;
+            }
+
+            .hud-summary {
+                border-left: none;
+                border-top: 2px solid var(--hud-primary);
+                padding-left: 0;
+                padding-top: 0.85rem;
+            }
+
+            .hero-actions {
+                justify-content: center;
+            }
+
+            .directive-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .nav-links {
+                position: absolute;
+                top: 4.25rem;
+                left: 0;
+                right: 0;
+                background: var(--bg-panel-solid);
+                border-bottom: 1px solid var(--hud-border);
+                flex-direction: column;
+                padding: 1.25rem;
+                gap: 0.85rem;
+                display: none;
+            }
+
+            .nav-links.open {
+                display: flex;
+            }
+
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+
+            .telemetry-metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
-    <h1> This is so Fucking Shit</h1>
+
+    <!-- ======================================================================
+         TOP CYBERDYNE HUD TELEMETRY STRIP
+         ====================================================================== -->
+    <div class="telemetry-strip">
+        <div class="container telemetry-strip-inner">
+            <div><span class="blink-dot"></span>CYBERDYNE SYSTEMS // MODEL 101 ADMIN-HUD v8.4</div>
+            <div id="liveTelemetryClock">SYS.TIME: --:--:-- // OPTICS: ONLINE</div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         TACTICAL NAVIGATION BAR
+         ====================================================================== -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#profile" class="brand">
+                <span>AMA BUNGUTON</span>
+                <span class="brand-tag">UNIT-AO</span>
+            </a>
+
+            <nav aria-label="Tactical Navigation">
+                <ul class="nav-links" id="navLinks">
+                    <li><a href="#profile" class="nav-link active">[01] IDENTITY</a></li>
+                    <li><a href="#about" class="nav-link">[02] DIRECTIVES</a></li>
+                    <li><a href="#skills" class="nav-link">[03] CAPABILITIES</a></li>
+                    <li><a href="#goals" class="nav-link">[04] OBJECTIVES</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" class="hud-btn-toggle" id="hudModeToggle" aria-label="Switch HUD Spectrum">
+                    <span id="hudModeLabel">OPTIC: CRIMSON</span>
+                </button>
+                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Tactical Menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ==================================================================
+             HERO // TARGET ACQUISITION & IDENTITY DOSSIER
+             ================================================================== -->
+        <section id="profile" class="hero">
+            <div class="container">
+                <div class="hud-frame hero-card reveal visible">
+                    <div class="scanner-bar" aria-hidden="true"></div>
+
+                    <!-- Left: Targeting Reticle with User's Exact <A> and <img> -->
+                    <div class="target-reticle-box">
+                        <div class="reticle-frame">
+                            <div class="reticle-ring" aria-hidden="true"></div>
+                            <A href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" title="ENGAGE EXTERNAL UPLINK: YOUTUBE">
+                                <img id="profileImg" src="mr-bean.jpg" alt="mr bEAN iMAGE">
+                                <span class="target-overlay-tag">TARGET LOCK // CLICK UPLINK</span>
+                            </A>
+                        </div>
+                        <div class="reticle-readout">
+                            OPTICAL SCAN: VERIFIED<br>
+                            EXT.LINK: YOUTUBE.COM
+                        </div>
+                    </div>
+
+                    <!-- Right: Personnel Telemetry & User's Exact <H1> and <p> -->
+                    <div class="identity-panel">
+                        <div class="hud-classification">
+                            <span class="blink-dot"></span>
+                            <span>PERSONNEL RECORD // CLEARANCE LEVEL 01</span>
+                        </div>
+
+                        <H1> Ama Bunguton</H1>
+                        <p> Administrative Officer</p>
+
+                        <p class="hud-summary">
+                            High-precision Administrative Officer engineered for zero-defect office logistics, institutional records governance, executive scheduling, and mission-critical operational continuity.
+                        </p>
+
+                        <div class="telemetry-metrics">
+                            <div class="metric-box">
+                                <div class="metric-label">OPERATIONAL STATUS</div>
+                                <div class="metric-val">ACTIVE // READY</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">WORKFLOW ACCURACY</div>
+                                <div class="metric-val">99.8% OPTIMAL</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">PRIMARY SECTOR</div>
+                                <div class="metric-val">ADMIN &amp; OPS</div>
+                            </div>
+                        </div>
+
+                        <div class="hero-actions">
+                            <a href="#skills" class="btn-hud btn-hud-primary">
+                                <span>SCAN CAPABILITIES</span>
+                                <span>&gt;&gt;</span>
+                            </a>
+                            <a href="#goals" class="btn-hud btn-hud-secondary">
+                                <span>VIEW OBJECTIVES</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             ABOUT // SYSTEM DIRECTIVES
+             ================================================================== -->
+        <section id="about" class="section">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div>
+                        <span class="section-code">MODULE 02 // CORE ARCHITECTURE</span>
+                        <h2 class="section-title">Primary System Directives</h2>
+                    </div>
+                    <div class="section-status">SUBROUTINES: 3/3 EXECUTING</div>
+                </div>
+
+                <div class="directive-grid reveal">
+                    <div class="hud-frame directive-main">
+                        <h3>&gt; EXECUTIVE SUMMARY // OPERATIONAL COMMAND</h3>
+                        <p>
+                            As an <strong>Administrative Officer</strong>, I operate as the central command hub synchronizing personnel, schedules, documentation, and institutional compliance. Every workflow is calibrated to eliminate operational friction and maintain uninterrupted organizational readiness.
+                        </p>
+                        <p>
+                            From high-stakes executive coordination and procurement auditing to digital records archiving, every protocol is executed with methodical precision, strict confidentiality, and relentless reliability.
+                        </p>
+                    </div>
+
+                    <div class="subroutines-list">
+                        <div class="subroutine-card">
+                            <div class="subroutine-header">
+                                <span>DIRECTIVE_01</span>
+                                <span>PRIORITY: ALPHA</span>
+                            </div>
+                            <h4>Tactical Workflow Coordination</h4>
+                            <p>Synchronizing executive schedules, logistics deployments, and cross-departmental communications.</p>
+                        </div>
+
+                        <div class="subroutine-card">
+                            <div class="subroutine-header">
+                                <span>DIRECTIVE_02</span>
+                                <span>PRIORITY: ALPHA</span>
+                            </div>
+                            <h4>Records &amp; Compliance Fortress</h4>
+                            <p>Maintaining audit-proof archives, strict data security, and regulatory policy adherence.</p>
+                        </div>
+
+                        <div class="subroutine-card">
+                            <div class="subroutine-header">
+                                <span>DIRECTIVE_03</span>
+                                <span>PRIORITY: BETA</span>
+                            </div>
+                            <h4>Automated Digital Efficiency</h4>
+                            <p>Upgrading legacy paper pipelines into streamlined cloud trackers and reporting matrices.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             SKILLS // TACTICAL CAPABILITIES MATRIX
+             ================================================================== -->
+        <section id="skills" class="section">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div>
+                        <span class="section-code">MODULE 03 // DIAGNOSTIC SCAN</span>
+                        <h2 class="section-title">Tactical Capabilities Matrix</h2>
+                    </div>
+                    <div class="section-status">FILTER BY SUBSYSTEM</div>
+                </div>
+
+                <div class="filter-bar reveal" role="tablist" aria-label="Capability Subsystems">
+                    <button type="button" class="filter-btn active" data-filter="all">[ALL_SYSTEMS]</button>
+                    <button type="button" class="filter-btn" data-filter="operations">[OPS_LOGISTICS]</button>
+                    <button type="button" class="filter-btn" data-filter="records">[RECORDS_FINANCE]</button>
+                    <button type="button" class="filter-btn" data-filter="comms">[COMMS_TECH]</button>
+                </div>
+
+                <div class="skills-grid reveal">
+                    <article class="hud-frame skill-module" data-category="operations">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // OPS-01</span>
+                                <span class="skill-efficiency">96%</span>
+                            </div>
+                            <h3>Office &amp; Schedule Command</h3>
+                            <p>Executing executive calendar control, facility logistics, vendor routing, and daily operational readiness.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="96%"></div>
+                        </div>
+                    </article>
+
+                    <article class="hud-frame skill-module" data-category="records">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // REC-02</span>
+                                <span class="skill-efficiency">94%</span>
+                            </div>
+                            <h3>Records &amp; Archive Governance</h3>
+                            <p>Architecting physical and digital filing matrices, version control, and instant document retrieval.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="94%"></div>
+                        </div>
+                    </article>
+
+                    <article class="hud-frame skill-module" data-category="records">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // FIN-03</span>
+                                <span class="skill-efficiency">90%</span>
+                            </div>
+                            <h3>Procurement &amp; Budget Telemetry</h3>
+                            <p>Tracking departmental allocations, purchase orders, inventory thresholds, and expense reconciliations.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="90%"></div>
+                        </div>
+                    </article>
+
+                    <article class="hud-frame skill-module" data-category="comms">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // COM-04</span>
+                                <span class="skill-efficiency">95%</span>
+                            </div>
+                            <h3>Executive Briefings &amp; Minutes</h3>
+                            <p>Drafting formal directives, official correspondence, meeting logs, and high-clarity action trackers.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="95%"></div>
+                        </div>
+                    </article>
+
+                    <article class="hud-frame skill-module" data-category="comms">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // DIG-05</span>
+                                <span class="skill-efficiency">92%</span>
+                            </div>
+                            <h3>Digital Workflow &amp; Data Systems</h3>
+                            <p>Deploying automated spreadsheets, cloud collaboration hubs, and real-time operational KPI dashboards.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="92%"></div>
+                        </div>
+                    </article>
+
+                    <article class="hud-frame skill-module" data-category="operations">
+                        <div>
+                            <div class="skill-meta">
+                                <span class="skill-code">SYS // SOP-06</span>
+                                <span class="skill-efficiency">93%</span>
+                            </div>
+                            <h3>Policy &amp; SOP Enforcement</h3>
+                            <p>Maintaining strict adherence to institutional protocols, onboarding workflows, and confidentiality standards.</p>
+                        </div>
+                        <div class="hud-bar-track">
+                            <div class="hud-bar-fill" data-width="93%"></div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             CAREER GOALS // PRIMARY MISSION OBJECTIVES
+             ================================================================== -->
+        <section id="goals" class="section">
+            <div class="container">
+                <div class="section-header reveal">
+                    <div>
+                        <span class="section-code">MODULE 04 // STRATEGIC TRAJECTORY</span>
+                        <h2 class="section-title">Primary Mission Objectives</h2>
+                    </div>
+                    <div class="section-status">SELECT HORIZON TIMELINE</div>
+                </div>
+
+                <div class="mission-tabs reveal" role="tablist" aria-label="Mission Objectives Horizon">
+                    <button type="button" class="mission-tab-btn active" data-tab="short-term">PHASE I // SHORT-TERM (0–12 MOS)</button>
+                    <button type="button" class="mission-tab-btn" data-tab="long-term">PHASE II // LONG-TERM (2–5 YRS)</button>
+                </div>
+
+                <div class="mission-panel active reveal" id="short-term">
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 01 // DIGITIZATION</span>
+                        <h3>Zero-Friction Paperless Core</h3>
+                        <p>Convert legacy administrative intake and routing into standardized, rapid-access cloud workflows.</p>
+                        <ul class="mission-checklist">
+                            <li>Deploy unified digital naming protocols</li>
+                            <li>Eliminate manual filing bottlenecks</li>
+                        </ul>
+                    </div>
+
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 02 // ANALYTICS</span>
+                        <h3>Precision Budget &amp; Resource Matrix</h3>
+                        <p>Construct automated expense and supply telemetry dashboards for proactive leadership forecasting.</p>
+                        <ul class="mission-checklist">
+                            <li>Real-time variance &amp; inventory alerts</li>
+                            <li>Streamlined monthly audit readiness</li>
+                        </ul>
+                    </div>
+
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 03 // STANDARDIZATION</span>
+                        <h3>Master SOP Command Playbook</h3>
+                        <p>Codify repeatable administrative checklists so cross-training and staff onboarding execute seamlessly.</p>
+                        <ul class="mission-checklist">
+                            <li>Complete procurement &amp; travel SOPs</li>
+                            <li>Accelerate new personnel integration</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mission-panel reveal" id="long-term">
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 04 // COMMAND</span>
+                        <h3>Senior Operations &amp; Admin Lead</h3>
+                        <p>Advance into senior operational command overseeing multi-unit administrative teams and facility strategy.</p>
+                        <ul class="mission-checklist">
+                            <li>Lead &amp; mentor administrative personnel</li>
+                            <li>Direct enterprise-wide budget planning</li>
+                        </ul>
+                    </div>
+
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 05 // MODERNIZATION</span>
+                        <h3>Enterprise Process Architecture</h3>
+                        <p>Spearhead organization-wide ERP/HRIS integration and resilient business continuity frameworks.</p>
+                        <ul class="mission-checklist">
+                            <li>Scale digital governance across branches</li>
+                            <li>Optimize cross-departmental velocity</li>
+                        </ul>
+                    </div>
+
+                    <div class="hud-frame mission-card">
+                        <span class="mission-phase">OBJECTIVE 06 // MASTERY</span>
+                        <h3>Certified Administrative Executive</h3>
+                        <p>Achieve advanced executive administrative credentials while maintaining peak operational readiness.</p>
+                        <ul class="mission-checklist">
+                            <li>Complete CAP credential certification</li>
+                            <li>Champion continuous operational upgrades</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ======================================================================
+         FOOTER // SYSTEM UPLINK & TERMINATION
+         ====================================================================== -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div class="footer-id">
+                    <h3>AMA BUNGUTON // ADMINISTRATIVE OFFICER</h3>
+                    <p>MISSION STATUS: OPERATIONAL EXCELLENCE &amp; ORGANIZATIONAL PRECISION</p>
+                </div>
+                <div class="hero-actions">
+                    <a href="https://www.dvidshub.net/image/7455978/mopps-then-decon/" target="_blank" rel="noopener noreferrer" class="btn-hud btn-hud-primary">
+                        <span>EXTERNAL UPLINK</span>
+                    </a>
+                    <a href="#profile" class="btn-hud btn-hud-secondary">
+                        <span>RETURN TO TOP [↑]</span>
+                    </a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>CYBERDYNE ADMIN INTERFACE &copy; <span id="currentYear"></span> AMA BUNGUTON</span>
+                <span>STATUS: I'LL BE BACK // ALL SYSTEMS NOMINAL</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         HUD TELEMETRY & INTERACTION SCRIPT
+         ====================================================================== -->
+    <script>
+        (function () {
+            // 1. Dynamic Year
+            const yearEl = document.getElementById('currentYear');
+            if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+            // 2. Live HUD Telemetry Clock
+            const clockEl = document.getElementById('liveTelemetryClock');
+            function updateTelemetryClock() {
+                if (!clockEl) return;
+                const now = new Date();
+                const timeStr = now.toTimeString().split(' ')[0];
+                clockEl.textContent = `SYS.TIME: ${timeStr} // OPTICS: LOCKED`;
+            }
+            updateTelemetryClock();
+            setInterval(updateTelemetryClock, 1000);
+
+            // 3. Tactical HUD Image Fallback for mr-bean.jpg
+            const profileImg = document.getElementById('profileImg');
+            if (profileImg) {
+                profileImg.addEventListener('error', function onImgError() {
+                    this.removeEventListener('error', onImgError);
+                    const svg = `
+                        <svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+                            <rect width="240" height="240" fill="#0b0608"/>
+                            <circle cx="120" cy="120" r="95" fill="none" stroke="#ff1e27" stroke-width="2" stroke-dasharray="10 6"/>
+                            <circle cx="120" cy="120" r="70" fill="none" stroke="#ff1e27" stroke-width="1" opacity="0.5"/>
+                            <line x1="120" y1="10" x2="120" y2="45" stroke="#ff1e27" stroke-width="2"/>
+                            <line x1="120" y1="195" x2="120" y2="230" stroke="#ff1e27" stroke-width="2"/>
+                            <line x1="10" y1="120" x2="45" y2="120" stroke="#ff1e27" stroke-width="2"/>
+                            <line x1="195" y1="120" x2="230" y2="120" stroke="#ff1e27" stroke-width="2"/>
+                            <text x="120" y="114" text-anchor="middle" fill="#ff1e27" font-family="monospace" font-size="38" font-weight="bold">AB-800</text>
+                            <text x="120" y="142" text-anchor="middle" fill="#f8ecec" font-family="monospace" font-size="12" letter-spacing="2">mr bEAN iMAGE</text>
+                        </svg>
+                    `.trim();
+                    this.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+                });
+            }
+
+            // 4. HUD Optic Spectrum Toggle (Classic Crimson vs Night-Vision Green)
+            const htmlEl = document.documentElement;
+            const hudToggleBtn = document.getElementById('hudModeToggle');
+            const hudModeLabel = document.getElementById('hudModeLabel');
+
+            function applyHudSpectrum(mode) {
+                htmlEl.setAttribute('data-hud', mode);
+                if (hudModeLabel) {
+                    hudModeLabel.textContent = mode === 'nightvision' ? 'OPTIC: NIGHT-VIS' : 'OPTIC: CRIMSON';
+                }
+                try {
+                    localStorage.setItem('t800HudSpectrum', mode);
+                } catch (e) {}
+            }
+
+            let savedMode = 'crimson';
+            try {
+                savedMode = localStorage.getItem('t800HudSpectrum') || 'crimson';
+            } catch (e) {}
+            applyHudSpectrum(savedMode);
+
+            if (hudToggleBtn) {
+                hudToggleBtn.addEventListener('click', () => {
+                    const nextMode = htmlEl.getAttribute('data-hud') === 'crimson' ? 'nightvision' : 'crimson';
+                    applyHudSpectrum(nextMode);
+                });
+            }
+
+            // 5. Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const navLinks = document.getElementById('navLinks');
+            if (mobileMenuBtn && navLinks) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    navLinks.classList.toggle('open');
+                });
+                navLinks.querySelectorAll('a').forEach((link) => {
+                    link.addEventListener('click', () => navLinks.classList.remove('open'));
+                });
+            }
+
+            // 6. Active Navigation Tracking on Scroll
+            const sections = document.querySelectorAll('section[id]');
+            const navItems = document.querySelectorAll('.nav-link');
+            window.addEventListener('scroll', () => {
+                const scrollPos = window.scrollY + 130;
+                sections.forEach((sec) => {
+                    const top = sec.offsetTop;
+                    const height = sec.offsetHeight;
+                    const id = sec.getAttribute('id');
+                    if (scrollPos >= top && scrollPos < top + height) {
+                        navItems.forEach((item) => {
+                            item.classList.toggle('active', item.getAttribute('href') === `#${id}`);
+                        });
+                    }
+                });
+            }, { passive: true });
+
+            // 7. Subsystem Capability Filter
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const skillModules = document.querySelectorAll('.skill-module');
+            filterBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.getAttribute('data-filter');
+                    filterBtns.forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    skillModules.forEach((mod) => {
+                        const match = filter === 'all' || mod.getAttribute('data-category') === filter;
+                        mod.classList.toggle('hidden', !match);
+                    });
+                });
+            });
+
+            // 8. Mission Objectives Phase Tabs
+            const missionTabs = document.querySelectorAll('.mission-tab-btn');
+            const missionPanels = document.querySelectorAll('.mission-panel');
+            missionTabs.forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    const target = tab.getAttribute('data-tab');
+                    missionTabs.forEach((t) => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    missionPanels.forEach((panel) => {
+                        panel.classList.toggle('active', panel.id === target);
+                    });
+                });
+            });
+
+            // 9. Scroll Reveal & Segmented HUD Bar Fill Animation
+            const revealEls = document.querySelectorAll('.reveal');
+            const hudBars = document.querySelectorAll('.hud-bar-fill');
+
+            function animateBars() {
+                hudBars.forEach((bar) => {
+                    const w = bar.getAttribute('data-width');
+                    if (w) bar.style.width = w;
+                });
+            }
+
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            if (entry.target.closest('#skills') || entry.target.classList.contains('skills-grid')) {
+                                animateBars();
+                            }
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+
+                revealEls.forEach((el) => observer.observe(el));
+            } else {
+                revealEls.forEach((el) => el.classList.add('visible'));
+                animateBars();
+            }
+        })();
+    </script>
 </body>
 </html>
